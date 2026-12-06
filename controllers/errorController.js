@@ -20,6 +20,10 @@ const handleValidationErrorDB = err => {
     return new AppError(message, 400);
 };
 
+const handleJWTError = () => new AppError('Invalid token. please login again!', 401);
+
+const handleJWTExpiredError = () => new AppError('Your token has expired. please login again!', 401);
+
 const sendErrorDev = (err, res) => {
     res.status(err.statusCode).json({
         status: err.status,
@@ -27,7 +31,7 @@ const sendErrorDev = (err, res) => {
         message: err.message,
         stack: err.stack
     });
-}
+};
 
 const sendErrorProd = (err, res) =>{
     if(err.isOperational) {
@@ -42,7 +46,7 @@ const sendErrorProd = (err, res) =>{
             message: 'something went wrong!',
         });
     }
-}
+};
 
 module.exports = (err, req, res, next) => {
     err.statusCode = err.statusCode || 500;
@@ -56,6 +60,8 @@ module.exports = (err, req, res, next) => {
         if(error.name === 'CastError') error = handleCastErrorDB(error);
         if(error.code === 11000) error = handleDuplicateFieldsDB(error);
         if(error.name === 'ValidationError') error = handleValidationErrorDB(error);
+        if(error.name === 'JsonWebTokenError') error = handleJWTError();
+        if(error.name === 'TokenExpiredError') error = handleJWTExpiredError();
 
         sendErrorProd(error, res);
     }    
