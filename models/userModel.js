@@ -24,7 +24,7 @@ const userSchema = new mongoose.Schema({
         default: 'user'
     },
     password: {
-        
+
         type: String,
         required: [true, 'Please provide a password'],
         minlength: 8,
@@ -43,7 +43,12 @@ const userSchema = new mongoose.Schema({
     },
     passwordChangedAt: Date,
     passwordResetToken: String,
-    passwordResetExpires: Date
+    passwordResetExpires: Date,
+    active: {
+        type: Boolean,
+        default: true,
+        select: false
+    }
 });
 
 userSchema.pre('save', async function() {
@@ -61,19 +66,16 @@ userSchema.pre('save', async function() {
     this.passwordConfirm = undefined;
 });
 
-/*userSchema.pre('save', function(next) {
-    if(!this.isModified('password') || this.isNew) return next();
-
-    this.passwordChangedAt = Date.now() - 1000;
-    next();
-}); */
+userSchema.pre(/^find/, async function() {
+    this.find({ active: { $ne: false } });
+});
 
 userSchema.methods.correctPassword = async function(candidatePassword, userPassword) {
     return await bcrypt.compare(candidatePassword, userPassword);
 };
 
 userSchema.methods.changePasswordAfter = function(JWTTimestamp) {
-    if(this.passwordChangedAt) {
+    if (this.passwordChangedAt) {
         const changedTimestamp = parseInt(this.passwordChangedAt.getTime() / 1000, 10);
         return JWTTimestamp < changedTimestamp;
     }
@@ -88,6 +90,6 @@ userSchema.methods.createPasswordResetToken = function() {
     return resetToken;
 };
 
-const User = mongoose.model('User', userSchema);     
+const User = mongoose.model('User', userSchema);
 
 module.exports = User;
