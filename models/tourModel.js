@@ -76,7 +76,37 @@ const tourSchema = new mongoose.Schema(
         secretTour: {
             type: Boolean,
             default: false
-        }
+        },
+        startLocation: {
+            // GeoJSON
+            type: {
+                type: String,
+                default: 'Point',
+                enum: ['Point']
+            },
+            coordinates: [Number],
+            address: String,
+            description: String
+        },
+        locations: [
+            {
+                type: {
+                    type: String,
+                    default: 'Point',
+                    enum: ['Point']
+                },
+                coordinates: [Number],
+                address: String,
+                description: String,
+                day: Number
+            }
+        ],
+        guides: [
+            {
+                type: mongoose.Schema.ObjectId,
+                ref: 'User'
+            }
+        ],
     },
     {
         toJSON: { virtuals: true },
@@ -90,6 +120,20 @@ tourSchema.virtual('durationWeeks').get(function() {
 
 tourSchema.virtual('durationWeeks').set(function(weeks) {
     this.duration = weeks * 7;
+});
+
+// virtual populate
+tourSchema.virtual('reviews', {
+    ref: 'Review',
+    foreignField: 'tour',
+    localField: '_id'
+})
+
+tourSchema.pre(/^find/, async function() {
+    this.populate({
+        path: 'guides',
+        select: '-__v -passwordChangedAt'
+    });
 });
 
 // DOCUMENT MIDDLEWARE: runs before .save() and .create()
